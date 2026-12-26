@@ -1,8 +1,9 @@
 from django.contrib import admin
-from django.contrib.auth.models import Group
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.models import Group
+from django.db.models import Count
 
-from .models import Category, Location, Post, User
+from .models import Category, Comment, Location, Post, User
 
 admin.site.unregister(User)
 
@@ -19,9 +20,21 @@ class UserAdmin(BaseUserAdmin):
         ('Личная информация', {'fields': ('first_name', 'last_name')})
     )
 
-    @admin.display(description='Постов у пользователя')
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(
+            post_count=Count('posts')
+        )
+
+    @admin.display(description='Постов у пользователя', ordering='post_count')
     def posts_count(self, obj):
-        return obj.posts.count()
+        return obj.post_count
+
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    list_display = ('id', 'text', 'post', 'author', 'created_at')
+    search_fields = ('text', 'author__username', 'post__title')
+    list_filter = ('created_at',)
 
 
 @admin.register(Post)
